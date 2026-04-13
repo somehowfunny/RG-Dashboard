@@ -3,7 +3,7 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: Business Analytics Dashboard API
+  description: Business Analytics Dashboard & RG Monitor API
 servers:
   - url: /api
     description: Base API path
@@ -22,6 +22,8 @@ tags:
     description: Order management
   - name: employees
     description: Employee management
+  - name: rg
+    description: Responsible Gambling monitoring
 paths:
   /healthz:
     get:
@@ -268,6 +270,228 @@ paths:
               schema:
                 $ref: "#/components/schemas/PaginatedEmployees"
 
+  # ─── RG MONITORING ────────────────────────────────────────────────
+
+  /rg/summary:
+    get:
+      operationId: getRgSummary
+      tags: [rg]
+      summary: Get RG dashboard summary stats
+      responses:
+        "200":
+          description: RG summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RgSummary"
+
+  /rg/players:
+    get:
+      operationId: listRgPlayers
+      tags: [rg]
+      summary: List monitored players with risk scores
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+        - in: query
+          name: tier
+          schema:
+            type: string
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Players list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedRgPlayers"
+
+  /rg/players/{id}:
+    get:
+      operationId: getRgPlayer
+      tags: [rg]
+      summary: Get full player profile with risk breakdown
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Player profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RgPlayerProfile"
+
+  /rg/players/{id}/timeline:
+    get:
+      operationId: getRgPlayerTimeline
+      tags: [rg]
+      summary: Get player event timeline
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 30
+      responses:
+        "200":
+          description: Event timeline
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RgEvent"
+
+  /rg/alerts:
+    get:
+      operationId: listRgAlerts
+      tags: [rg]
+      summary: List active alerts
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+        - in: query
+          name: status
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Alerts list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedRgAlerts"
+
+  /rg/alerts/{id}/acknowledge:
+    post:
+      operationId: acknowledgeRgAlert
+      tags: [rg]
+      summary: Acknowledge an alert
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcknowledgeAlertBody"
+      responses:
+        "200":
+          description: Alert acknowledged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RgAlert"
+
+  /rg/cases:
+    get:
+      operationId: listRgCases
+      tags: [rg]
+      summary: List intervention cases
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+        - in: query
+          name: status
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Cases list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedRgCases"
+
+  /rg/reports:
+    post:
+      operationId: submitRgReport
+      tags: [rg]
+      summary: Submit a staff incident report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitReportBody"
+      responses:
+        "201":
+          description: Report submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RgReport"
+
+  /rg/risk-distribution:
+    get:
+      operationId: getRgRiskDistribution
+      tags: [rg]
+      summary: Get player count by risk tier
+      responses:
+        "200":
+          description: Risk distribution
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RiskTierCount"
+
+  /rg/risk-trend:
+    get:
+      operationId: getRgRiskTrend
+      tags: [rg]
+      summary: Get average risk score trend over past 30 days
+      responses:
+        "200":
+          description: Risk score trend
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RiskTrendPoint"
+
 components:
   schemas:
     HealthStatus:
@@ -285,7 +509,6 @@ components:
           type: number
         revenueChange:
           type: number
-          description: Percentage change from last month
         totalOrders:
           type: integer
         ordersChange:
@@ -645,7 +868,6 @@ components:
           type: number
         performance:
           type: number
-          description: Performance score 0-100
         status:
           type: string
           enum: [active, on_leave, terminated]
@@ -681,3 +903,485 @@ components:
         - total
         - page
         - limit
+
+    # ─── RG SCHEMAS ────────────────────────────────────────────────
+
+    RgSummary:
+      type: object
+      properties:
+        totalMonitored:
+          type: integer
+        criticalCount:
+          type: integer
+        highRiskCount:
+          type: integer
+        atRiskCount:
+          type: integer
+        watchCount:
+          type: integer
+        normalCount:
+          type: integer
+        activeAlerts:
+          type: integer
+        openCases:
+          type: integer
+        reportsToday:
+          type: integer
+        avgRiskScore:
+          type: number
+        criticalChange:
+          type: integer
+          description: Change in critical count vs last week
+        alertsChange:
+          type: integer
+      required:
+        - totalMonitored
+        - criticalCount
+        - highRiskCount
+        - atRiskCount
+        - watchCount
+        - normalCount
+        - activeAlerts
+        - openCases
+        - reportsToday
+        - avgRiskScore
+        - criticalChange
+        - alertsChange
+
+    RgPlayer:
+      type: object
+      properties:
+        id:
+          type: integer
+        loyaltyCardId:
+          type: string
+        name:
+          type: string
+        age:
+          type: integer
+        riskScore:
+          type: number
+        riskTier:
+          type: string
+          enum: [normal, watch, at_risk, high_risk, critical]
+        monitoringLevel:
+          type: string
+          enum: [passive, flagged, enhanced, excluded]
+        visitsThisMonth:
+          type: integer
+        avgSessionHours:
+          type: number
+        lastSeen:
+          type: string
+          format: date-time
+        flaggedAt:
+          type: string
+          format: date-time
+          nullable: true
+        scoreComponents:
+          $ref: "#/components/schemas/RiskScoreComponents"
+        topDrivers:
+          type: array
+          items:
+            type: string
+      required:
+        - id
+        - loyaltyCardId
+        - name
+        - age
+        - riskScore
+        - riskTier
+        - monitoringLevel
+        - visitsThisMonth
+        - avgSessionHours
+        - lastSeen
+        - scoreComponents
+        - topDrivers
+
+    RgPlayerProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        loyaltyCardId:
+          type: string
+        name:
+          type: string
+        age:
+          type: integer
+        riskScore:
+          type: number
+        riskTier:
+          type: string
+          enum: [normal, watch, at_risk, high_risk, critical]
+        monitoringLevel:
+          type: string
+          enum: [passive, flagged, enhanced, excluded]
+        visitsThisMonth:
+          type: integer
+        avgSessionHours:
+          type: number
+        lastSeen:
+          type: string
+          format: date-time
+        flaggedAt:
+          type: string
+          format: date-time
+          nullable: true
+        scoreComponents:
+          $ref: "#/components/schemas/RiskScoreComponents"
+        topDrivers:
+          type: array
+          items:
+            type: string
+        recentReports:
+          type: array
+          items:
+            $ref: "#/components/schemas/RgReport"
+        activeCase:
+          nullable: true
+          $ref: "#/components/schemas/RgCase"
+        riskHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/RiskHistoryPoint"
+      required:
+        - id
+        - loyaltyCardId
+        - name
+        - age
+        - riskScore
+        - riskTier
+        - monitoringLevel
+        - visitsThisMonth
+        - avgSessionHours
+        - lastSeen
+        - scoreComponents
+        - topDrivers
+        - recentReports
+        - riskHistory
+
+    RiskScoreComponents:
+      type: object
+      properties:
+        behavioral:
+          type: number
+        financial:
+          type: number
+        social:
+          type: number
+        external:
+          type: number
+        aiAnomaly:
+          type: number
+        humanInput:
+          type: number
+        stability:
+          type: number
+      required:
+        - behavioral
+        - financial
+        - social
+        - external
+        - aiAnomaly
+        - humanInput
+        - stability
+
+    RiskHistoryPoint:
+      type: object
+      properties:
+        date:
+          type: string
+        score:
+          type: number
+      required:
+        - date
+        - score
+
+    PaginatedRgPlayers:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/RgPlayer"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - data
+        - total
+        - page
+        - limit
+
+    RgEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+        playerId:
+          type: integer
+        eventType:
+          type: string
+          enum: [session_start, session_end, bet_placed, staff_report, alert_triggered, intervention, external_alert, score_change]
+        category:
+          type: string
+          nullable: true
+        description:
+          type: string
+        severity:
+          type: integer
+          nullable: true
+          description: 1-5 scale
+        scoreDelta:
+          type: number
+          nullable: true
+        timestamp:
+          type: string
+          format: date-time
+      required:
+        - id
+        - playerId
+        - eventType
+        - description
+        - timestamp
+
+    RgAlert:
+      type: object
+      properties:
+        id:
+          type: integer
+        playerId:
+          type: integer
+        playerName:
+          type: string
+        loyaltyCardId:
+          type: string
+        riskTier:
+          type: string
+          enum: [normal, watch, at_risk, high_risk, critical]
+        riskScore:
+          type: number
+        message:
+          type: string
+        drivers:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum: [active, acknowledged, resolved]
+        acknowledgedBy:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        acknowledgedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - id
+        - playerId
+        - playerName
+        - loyaltyCardId
+        - riskTier
+        - riskScore
+        - message
+        - drivers
+        - status
+        - createdAt
+
+    PaginatedRgAlerts:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/RgAlert"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - data
+        - total
+        - page
+        - limit
+
+    AcknowledgeAlertBody:
+      type: object
+      properties:
+        staffName:
+          type: string
+        notes:
+          type: string
+          nullable: true
+      required:
+        - staffName
+
+    RgCase:
+      type: object
+      properties:
+        id:
+          type: integer
+        playerId:
+          type: integer
+        playerName:
+          type: string
+        loyaltyCardId:
+          type: string
+        riskTier:
+          type: string
+          enum: [normal, watch, at_risk, high_risk, critical]
+        riskScore:
+          type: number
+        status:
+          type: string
+          enum: [open, in_progress, resolved, escalated]
+        interventionType:
+          type: string
+          enum: [monitoring, conversation, limits_offered, cooling_off, exclusion]
+        assignedTo:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        openedAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - id
+        - playerId
+        - playerName
+        - loyaltyCardId
+        - riskTier
+        - riskScore
+        - status
+        - interventionType
+        - openedAt
+
+    PaginatedRgCases:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/RgCase"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - data
+        - total
+        - page
+        - limit
+
+    RgReport:
+      type: object
+      properties:
+        id:
+          type: integer
+        playerId:
+          type: integer
+        staffName:
+          type: string
+        category:
+          type: string
+          enum: [aggression, distress, borrowing_money, third_party_funds, loss_chasing, unusual_behavior, external_alert, family_report]
+        severity:
+          type: integer
+          description: 1-5 scale
+        confidence:
+          type: integer
+          description: 1-5 scale
+        notes:
+          type: string
+        scoreDelta:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - playerId
+        - staffName
+        - category
+        - severity
+        - confidence
+        - notes
+        - scoreDelta
+        - createdAt
+
+    SubmitReportBody:
+      type: object
+      properties:
+        playerId:
+          type: integer
+        staffName:
+          type: string
+        category:
+          type: string
+          enum: [aggression, distress, borrowing_money, third_party_funds, loss_chasing, unusual_behavior, external_alert, family_report]
+        severity:
+          type: integer
+          minimum: 1
+          maximum: 5
+        confidence:
+          type: integer
+          minimum: 1
+          maximum: 5
+        notes:
+          type: string
+      required:
+        - playerId
+        - staffName
+        - category
+        - severity
+        - confidence
+        - notes
+
+    RiskTierCount:
+      type: object
+      properties:
+        tier:
+          type: string
+        count:
+          type: integer
+        percentage:
+          type: number
+      required:
+        - tier
+        - count
+        - percentage
+
+    RiskTrendPoint:
+      type: object
+      properties:
+        date:
+          type: string
+        avgScore:
+          type: number
+        criticalCount:
+          type: integer
+        highRiskCount:
+          type: integer
+      required:
+        - date
+        - avgScore
+        - criticalCount
+        - highRiskCount

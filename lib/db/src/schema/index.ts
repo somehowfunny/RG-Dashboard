@@ -3,3 +3,8 @@ export * from "./products";
 export * from "./orders";
 export * from "./employees";
 export * from "./sales";
+export * from "./rg-players";
+export * from "./rg-events";
+export * from "./rg-alerts";
+export * from "./rg-cases";
+export * from "./rg-reports";

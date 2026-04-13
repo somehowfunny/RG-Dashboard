@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/rg/"
+title = "RG Risk Monitor"
+version = "1.0.0"
+id = "artifacts/rg-monitor"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/rg/" ]
+localPort = 25405
+
+[services.development]
+run = "pnpm --filter @workspace/rg-monitor run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/rg-monitor", "run", "build" ]
+publicDir = "artifacts/rg-monitor/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25405"
+BASE_PATH = "/rg/"
