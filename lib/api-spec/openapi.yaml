@@ -3,20 +3,31 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Business Analytics Dashboard API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: dashboard
+    description: Dashboard summary endpoints
+  - name: sales
+    description: Sales management
+  - name: customers
+    description: Customer management
+  - name: products
+    description: Product management
+  - name: orders
+    description: Order management
+  - name: employees
+    description: Employee management
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +35,239 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard KPI summary
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/revenue-trend:
+    get:
+      operationId: getRevenueTrend
+      tags: [dashboard]
+      summary: Get monthly revenue trend for the past 12 months
+      responses:
+        "200":
+          description: Revenue trend data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RevenueTrendPoint"
+
+  /dashboard/sales-by-category:
+    get:
+      operationId: getSalesByCategory
+      tags: [dashboard]
+      summary: Get sales breakdown by product category
+      responses:
+        "200":
+          description: Sales by category
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategorySales"
+
+  /dashboard/recent-activity:
+    get:
+      operationId: getRecentActivity
+      tags: [dashboard]
+      summary: Get recent activity feed
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
+  /dashboard/top-products:
+    get:
+      operationId: getTopProducts
+      tags: [dashboard]
+      summary: Get top performing products
+      responses:
+        "200":
+          description: Top products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TopProduct"
+
+  /sales:
+    get:
+      operationId: listSales
+      tags: [sales]
+      summary: List all sales
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
+        - in: query
+          name: status
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Sales list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedSales"
+
+  /customers:
+    get:
+      operationId: listCustomers
+      tags: [customers]
+      summary: List all customers
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Customers list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedCustomers"
+
+  /customers/{id}:
+    get:
+      operationId: getCustomer
+      tags: [customers]
+      summary: Get a single customer
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Customer detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+
+  /products:
+    get:
+      operationId: listProducts
+      tags: [products]
+      summary: List all products
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
+        - in: query
+          name: category
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Products list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedProducts"
+
+  /orders:
+    get:
+      operationId: listOrders
+      tags: [orders]
+      summary: List all orders
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
+        - in: query
+          name: status
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Orders list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedOrders"
+
+  /employees:
+    get:
+      operationId: listEmployees
+      tags: [employees]
+      summary: List all employees
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
+        - in: query
+          name: department
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Employees list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedEmployees"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +278,406 @@ components:
       required:
         - status
 
+    DashboardSummary:
+      type: object
+      properties:
+        totalRevenue:
+          type: number
+        revenueChange:
+          type: number
+          description: Percentage change from last month
+        totalOrders:
+          type: integer
+        ordersChange:
+          type: number
+        totalCustomers:
+          type: integer
+        customersChange:
+          type: number
+        avgOrderValue:
+          type: number
+        avgOrderValueChange:
+          type: number
+        conversionRate:
+          type: number
+        conversionRateChange:
+          type: number
+        pendingOrders:
+          type: integer
+        completedOrders:
+          type: integer
+        cancelledOrders:
+          type: integer
+      required:
+        - totalRevenue
+        - revenueChange
+        - totalOrders
+        - ordersChange
+        - totalCustomers
+        - customersChange
+        - avgOrderValue
+        - avgOrderValueChange
+        - conversionRate
+        - conversionRateChange
+        - pendingOrders
+        - completedOrders
+        - cancelledOrders
+
+    RevenueTrendPoint:
+      type: object
+      properties:
+        month:
+          type: string
+        revenue:
+          type: number
+        profit:
+          type: number
+        expenses:
+          type: number
+      required:
+        - month
+        - revenue
+        - profit
+        - expenses
+
+    CategorySales:
+      type: object
+      properties:
+        category:
+          type: string
+        revenue:
+          type: number
+        percentage:
+          type: number
+        count:
+          type: integer
+      required:
+        - category
+        - revenue
+        - percentage
+        - count
+
+    ActivityItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [order, customer, product, payment, refund]
+        description:
+          type: string
+        amount:
+          type: number
+          nullable: true
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [success, warning, info, error]
+      required:
+        - id
+        - type
+        - description
+        - timestamp
+        - status
+
+    TopProduct:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        category:
+          type: string
+        revenue:
+          type: number
+        units:
+          type: integer
+        trend:
+          type: number
+      required:
+        - id
+        - name
+        - category
+        - revenue
+        - units
+        - trend
+
+    Sale:
+      type: object
+      properties:
+        id:
+          type: integer
+        orderId:
+          type: string
+        customerName:
+          type: string
+        product:
+          type: string
+        amount:
+          type: number
+        status:
+          type: string
+          enum: [completed, pending, refunded, failed]
+        date:
+          type: string
+          format: date-time
+        region:
+          type: string
+      required:
+        - id
+        - orderId
+        - customerName
+        - product
+        - amount
+        - status
+        - date
+        - region
+
+    PaginatedSales:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Sale"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - data
+        - total
+        - page
+        - limit
+
+    Customer:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        company:
+          type: string
+        country:
+          type: string
+        totalOrders:
+          type: integer
+        totalSpent:
+          type: number
+        status:
+          type: string
+          enum: [active, inactive, vip]
+        joinedAt:
+          type: string
+          format: date-time
+        lastOrderAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - id
+        - name
+        - email
+        - phone
+        - company
+        - country
+        - totalOrders
+        - totalSpent
+        - status
+        - joinedAt
+
+    PaginatedCustomers:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Customer"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - data
+        - total
+        - page
+        - limit
+
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        sku:
+          type: string
+        category:
+          type: string
+        price:
+          type: number
+        stock:
+          type: integer
+        sold:
+          type: integer
+        revenue:
+          type: number
+        status:
+          type: string
+          enum: [in_stock, low_stock, out_of_stock]
+        rating:
+          type: number
+      required:
+        - id
+        - name
+        - sku
+        - category
+        - price
+        - stock
+        - sold
+        - revenue
+        - status
+        - rating
+
+    PaginatedProducts:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Product"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - data
+        - total
+        - page
+        - limit
+
+    Order:
+      type: object
+      properties:
+        id:
+          type: integer
+        orderNumber:
+          type: string
+        customerName:
+          type: string
+        customerEmail:
+          type: string
+        items:
+          type: integer
+        total:
+          type: number
+        status:
+          type: string
+          enum: [pending, processing, shipped, delivered, cancelled, refunded]
+        paymentMethod:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - orderNumber
+        - customerName
+        - customerEmail
+        - items
+        - total
+        - status
+        - paymentMethod
+        - createdAt
+        - updatedAt
+
+    PaginatedOrders:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Order"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - data
+        - total
+        - page
+        - limit
+
+    Employee:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+        department:
+          type: string
+        salary:
+          type: number
+        performance:
+          type: number
+          description: Performance score 0-100
+        status:
+          type: string
+          enum: [active, on_leave, terminated]
+        hiredAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - email
+        - role
+        - department
+        - salary
+        - performance
+        - status
+        - hiredAt
+
+    PaginatedEmployees:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Employee"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - data
+        - total
+        - page
+        - limit
